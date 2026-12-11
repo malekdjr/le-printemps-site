@@ -33,24 +33,21 @@ Meta Conversions API / TikTok Events API deduplication):
 UTM parameters and `fbclid` / `ttclid` / `gclid` from ad links are saved and sent with
 each order, so the media buyer can see which ad brought which order.
 
-## 2. Receive orders in a Google Sheet (free)
-1. Create a Google Sheet → **Extensions → Apps Script**, paste:
+## 2. Orders and order tracking (free, Google Sheets)
+Orders go to the Google Sheet **"Le Printemps – Commandes site"** (tab "Commandes"), through the script in `apps-script/Code.gs`, deployed as a web app. Its URL is in `LP_CONFIG.ORDER_ENDPOINT`.
 
-```js
-function doPost(e) {
-  const o = JSON.parse(e.postData.contents);
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
-  if (sh.getLastRow() === 0) sh.appendRow(['Date','Réf','Produit','Taille','Qté','Total','Nom','Téléphone','Wilaya','Commune','Remarque','Source','Campagne','Statut']);
-  sh.appendRow([o.date,o.ref,o.product,o.size,o.qty,o.total,o.name,"'"+o.phone,o.wilaya,o.commune,o.note,o.utm_source||'',o.utm_campaign||'','À confirmer']);
-  return ContentService.createTextOutput('ok');
-}
-```
-2. **Deploy → New deployment → Web app**, "Execute as: Me", "Who has access: Anyone".
-3. Copy the web-app URL into `ORDER_ENDPOINT`.
+**How tracking works**
+- After ordering, the customer gets a reference (LP-XXXXXX). It is also saved on their phone under "Mes commandes".
+- In the **"Suivi"** section, the customer enters the reference and the last 4 digits of their phone number. Only the order details come back (product, size, total, wilaya, status), never the name, phone or address.
+- Direct link to an order: `…/?suivi=LP-XXXXXX&tel=1234`
 
-The confirmation team then works from the sheet: call, then set **Statut** to
-Confirmée / Annulée / Livrée. Without an endpoint the site runs in demo mode
-(orders are only kept in the visitor's browser).
+**What the team does in the sheet**
+- Change **Statut** (dropdown): Reçue → Confirmée → En préparation → Expédiée → Livrée (or Annulée). The customer sees it right away.
+- Optional: **Transporteur / N° suivi** (e.g. "Yalidine – 123456") and **Message au client**.
+- **Mis à jour** fills itself.
+
+If you change the script: Deploy → Manage deployments → edit → New version (the URL stays the same).
+Without an endpoint the site runs in test mode (orders only kept in the visitor's browser).
 
 ## 3. Prices
 In `LP_CONFIG.PRICES`, per product and size, in DA, for example:
@@ -69,14 +66,13 @@ The site shows **no phone number and no e-mail** on purpose: customers order thr
   thickness (16–17 cm), Chanez Plus (D36, 20 cm), Contacte (19 cm), and the street
   address read from the product label.
 
-## 5. Put it online
-It's a static site (HTML + images), so any host works: the current
-matelas-printemps.com hosting (upload the folder by FTP / cPanel), Netlify, Vercel,
-or Cloudflare Pages (drag-and-drop the folder). Add HTTPS, then add the domain in
-Meta Events Manager (domain verification) before running ads.
+## 5. Hosting
+- Live: **https://malekdjr.github.io/le-printemps-site/** (GitHub Pages, free). Code: https://github.com/malekdjr/le-printemps-site
+- To update: edit or upload files on GitHub (main branch); the site updates in about 1 minute.
+- To use **matelas-printemps.com**: GitHub repo → Settings → Pages → Custom domain, then at the domain registrar add 4 A records to 185.199.108.153 / 109.153 / 110.153 / 111.153 (or a CNAME `www` → malekdjr.github.io). Tick "Enforce HTTPS".
+- Vercel also works: vercel.com → Add New Project → import this GitHub repo → Deploy (vercel.json is included).
 
-## Still to do
-- Real prices, warranty, delivery areas and delivery prices.
-- WhatsApp business number (`WHATSAPP`).
+Still to do
+- Contacte prices; warranty; delivery prices per wilaya.
 - Product pages for pillows, bolsters and baby mattresses (photos needed).
 - Meta Conversions API (server side). The `event_id` is already sent with each order.
